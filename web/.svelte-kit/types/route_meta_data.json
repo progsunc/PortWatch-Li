@@ -1,0 +1,30 @@
+{
+	"/": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/builds": [
+		"src/routes/+layout.ts"
+	],
+	"/builds/[id]": [
+		"src/routes/+layout.ts"
+	],
+	"/compare": [
+		"src/routes/+layout.ts"
+	],
+	"/games": [
+		"src/routes/+layout.ts"
+	],
+	"/imports": [
+		"src/routes/+layout.ts"
+	],
+	"/method": [
+		"src/routes/+layout.ts"
+	],
+	"/ports/[id]": [
+		"src/routes/+layout.ts"
+	],
+	"/runs/[id]": [
+		"src/routes/+layout.ts"
+	]
+}

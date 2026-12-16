@@ -1,0 +1,98 @@
+{
+  "title": "VIctory-xmem – GTA VI 10-Minute Benchmark (RT on)",
+  "verdict": "Experimental – Playable (AMD)",
+  "specs": {
+    "consoleProfile": "Xbox Series X",
+    "gpu": "Advanced Micro Devices, Inc. [AMD/ATI] Navi 22 [Radeon RX 6700/6700 XT/6750 XT / 6800M/6850M XT] (rev c1) (12 GB)",
+    "resolution": "1920 × 1080 output",
+    "upscaling": "FSR 4 Quality",
+    "frameGen": "Disabled",
+    "rayTracing": "On"
+  },
+  "performance": {
+    "targetFps": 30,
+    "bars": [
+      {
+        "label": "Average",
+        "value": 32.9
+      },
+      {
+        "label": "1% Low",
+        "value": 19.1
+      },
+      {
+        "label": "0.1% Low",
+        "value": 13.3
+      },
+      {
+        "label": "Min Equiv",
+        "value": 6.1
+      }
+    ],
+    "footerLeft": "18,744 total frames · Max 54.7 FPS",
+    "footerRight": "9m 30s (570 seconds)"
+  },
+  "frameTime": {
+    "totalFrames": 18744,
+    "subtitle": "18,744 frames · 570s",
+    "medianMs": 29.7,
+    "p90Ms": 38.5,
+    "p95Ms": 42.4,
+    "p99Ms": 52.4,
+    "over50Ms": 274,
+    "over100Ms": 3,
+    "longestMs": 164.1
+  },
+  "note": "Test system: AMD Ryzen 7 5700X 8-Core Processor, 31 GB, Advanced Micro Devices, Inc. [AMD/ATI] Navi 22 [Radeon RX 6700/6700 XT/6750 XT / 6800M/6850M XT] (rev c1) (12 GB), CachyOS (Linux 7.3.7-2-cachyos). Xbox Series X profile, 1920 × 1080 output, FSR 4 Quality, Frame Gen Disabled, Ray Tracing On. VIctory-xmem 267a2c3 (2026-12-13), route: downtown. Peak 11.1 GB VRAM, 4.5 GB process RAM.",
+  "meta": {
+    "source": "VIctory-xmem",
+    "repo": "https://github.com/lobomfz/VIctory-xmem",
+    "version": "267a2c3 (2026-12-13)",
+    "profile": "custom",
+    "valid": true,
+    "warnings": [],
+    "route": "downtown",
+    "routeStatus": "ran",
+    "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+    "ram": "31 GB",
+    "os": "CachyOS",
+    "kernel": "7.3.7-2-cachyos",
+    "peakVramGb": 11.1,
+    "peakRamGb": 4.5,
+    "lowestFps": 21.2,
+    "highestFps": 54.7,
+    "screenshot": "/home/sunny/Downloads/VIctory-xmem/local/benchmark/20261214-210352-rt-conf/screenshot.png (1920x1080)"
+  },
+  "vramGrowth": {
+    "subtitle": "Dedicated VRAM over the 570s run (12 GB total).",
+    "minY": 8,
+    "maxY": 13,
+    "budgetGb": 12,
+    "points": [
+      {
+        "label": "Start",
+        "gb": 9.92
+      },
+      {
+        "label": "20%",
+        "gb": 10.22
+      },
+      {
+        "label": "40%",
+        "gb": 10.16
+      },
+      {
+        "label": "60%",
+        "gb": 10.37
+      },
+      {
+        "label": "80%",
+        "gb": 10.3
+      },
+      {
+        "label": "End",
+        "gb": 10.25
+      }
+    ]
+  }
+}
