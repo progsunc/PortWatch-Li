@@ -1,4 +1,4 @@
-import { c as attr, d as escape_html, n as derived, r as ensure_array_like } from "../../chunks/server.js";
+import { f as escape_html, l as attr, n as derived, r as ensure_array_like } from "../../chunks/server.js";
 import { t as page } from "../../chunks/state.js";
 // src/routes/+layout.svelte
 function _layout($$renderer, $$props) {
@@ -26,11 +26,20 @@ function _layout($$renderer, $$props) {
 				label: "Imports"
 			},
 			{
+				href: "/export",
+				label: "Export"
+			},
+			{
+				href: "/backup",
+				label: "Backup"
+			},
+			{
 				href: "/method",
 				label: "Method"
 			}
 		];
 		const pathname = derived(() => page.url.pathname);
+		const currentQuery = derived(() => page.url.searchParams.get("q") ?? "");
 		function active(href) {
 			if (href === "/") return pathname() === "/";
 			return pathname() === href || pathname().startsWith(`${href}/`);
@@ -41,7 +50,7 @@ function _layout($$renderer, $$props) {
 			let item = each_array[$$index];
 			$$renderer.push(`<a${attr("href", item.href)}${attr("aria-current", active(item.href) ? "page" : void 0)}>${escape_html(item.label)}</a>`);
 		}
-		$$renderer.push(`<!--]--></nav> <div class="topbar-meta">local · offline · Phase 3</div></div></header> <main class="shell">`);
+		$$renderer.push(`<!--]--></nav> <form class="topbar-search" action="/search" method="get" role="search"><label class="sr-only" for="global-search">Search PortWatch</label> <input id="global-search" type="search" name="q" placeholder="Search notes, games, builds…"${attr("value", pathname() === "/search" ? currentQuery() : "")} minlength="2" maxlength="200"/> <button type="submit">Search</button></form> <div class="topbar-meta">local · offline · Phase 4</div></div></header> <main class="shell">`);
 		children($$renderer);
 		$$renderer.push(`<!----></main>`);
 	});

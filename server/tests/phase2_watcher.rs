@@ -35,7 +35,8 @@ async fn setup() -> WatchEnv {
         watch_dir: Some(watch_dir.clone()),
         poll_seconds: 1,
         max_upload_mb: 4,
-        web_dir: dir.path().join("web-missing"),
+        web_dir: Some(dir.path().join("web-missing")),
+        backup_dir: dir.path().join("backups"),
         allow_non_loopback: false,
     };
     let state = AppState::new(pool.clone(), config);

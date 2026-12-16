@@ -1,0 +1,9 @@
+target/
+web/node_modules/
+web/build/
+web/.svelte-kit/
+*.db
+*.db-wal
+*.db-shm
+backups/
+.env

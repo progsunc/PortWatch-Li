@@ -1218,6 +1218,13 @@ var SSRState = class {
 		return controller.signal;
 	}
 };
+// node_modules/.pnpm/svelte@5.61.0/node_modules/svelte/src/internal/server/blocks/html.js
+/**
+* @param {string} value
+*/
+function html(value) {
+	return "<!---->" + String(value ?? "") + "<!---->";
+}
 // node_modules/.pnpm/svelte@5.61.0/node_modules/svelte/src/internal/server/index.js
 var INVALID_ATTR_NAME_CHAR_REGEX = /[\s'">/=\u{FDD0}-\u{FDEF}\u{FFFE}\u{FFFF}\u{1FFFE}\u{1FFFF}\u{2FFFE}\u{2FFFF}\u{3FFFE}\u{3FFFF}\u{4FFFE}\u{4FFFF}\u{5FFFE}\u{5FFFF}\u{6FFFE}\u{6FFFF}\u{7FFFE}\u{7FFFF}\u{8FFFE}\u{8FFFF}\u{9FFFE}\u{9FFFF}\u{AFFFE}\u{AFFFF}\u{BFFFE}\u{BFFFF}\u{CFFFE}\u{CFFFF}\u{DFFFE}\u{DFFFF}\u{EFFFE}\u{EFFFF}\u{FFFFE}\u{FFFFF}\u{10FFFE}\u{10FFFF}]/u;
 /**
@@ -1330,6 +1337,6 @@ function derived(fn) {
 		return updated_value;
 	};
 }
-export { render as a, attr as c, escape_html as d, head as i, clsx as l, derived as n, stringify as o, ensure_array_like as r, getContext as s, attr_class as t, run as u };
+export { render as a, getContext as c, run as d, escape_html as f, head as i, attr as l, derived as n, stringify as o, ensure_array_like as r, html as s, attr_class as t, clsx as u };
 
 //# sourceMappingURL=server.js.map

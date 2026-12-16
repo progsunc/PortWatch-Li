@@ -114,6 +114,9 @@
 				{#if run.representative}<span class="tag tag-info">representative run</span>{/if}
 				<a class="btn" href="/builds/{run.build_id}">Build</a>
 				<a class="btn" href="/compare?ids={encodeURIComponent(formatCompareIds([{ kind: 'run', id: run.id }]))}">Compare run</a>
+				<a class="btn" href="/api/runs/{run.id}/log" download>Raw log</a>
+				<a class="btn" href="/api/runs/{run.id}/series.csv" download>Series CSV</a>
+				<a class="btn" href="/api/export/run/{run.id}.json" download>Run JSON</a>
 			</div>
 		</div>
 

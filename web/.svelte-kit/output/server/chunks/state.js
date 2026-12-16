@@ -1,4 +1,4 @@
-import { s as getContext } from "./server.js";
+import { c as getContext } from "./server.js";
 import "./index-server.js";
 // node_modules/.pnpm/@sveltejs+kit@3.5.3_@sveltejs+vite-plugin-svelte@7.3.3_svelte@5.61.0_vite@8.4.3_@types+_b492d3520430cd349d037afabbe719ce/node_modules/@sveltejs/kit/src/runtime/app/state/server.js
 function context() {

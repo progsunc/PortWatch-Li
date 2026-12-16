@@ -11,21 +11,27 @@ export const nodes = [
 	() => import('./nodes/7'),
 	() => import('./nodes/8'),
 	() => import('./nodes/9'),
-	() => import('./nodes/10')
+	() => import('./nodes/10'),
+	() => import('./nodes/11'),
+	() => import('./nodes/12'),
+	() => import('./nodes/13')
 ];
 
 export const server_loads = [];
 
 export const dictionary = {
 		"/": [2],
-		"/builds": [3],
-		"/builds/[id]": [4],
-		"/compare": [5],
-		"/games": [6],
-		"/imports": [7],
-		"/method": [8],
-		"/ports/[id]": [9],
-		"/runs/[id]": [10]
+		"/backup": [3],
+		"/builds": [4],
+		"/builds/[id]": [5],
+		"/compare": [6],
+		"/export": [7],
+		"/games": [8],
+		"/imports": [9],
+		"/method": [10],
+		"/ports/[id]": [11],
+		"/runs/[id]": [12],
+		"/search": [13]
 	};
 
 export const hooks = {

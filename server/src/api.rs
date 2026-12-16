@@ -3,9 +3,9 @@
 use std::collections::{BTreeSet, HashSet};
 
 use axum::Json;
-use axum::body::Bytes;
+use axum::body::{Body, Bytes};
 use axum::extract::{Path, Request, State};
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Map, Value, json};
 use sqlx::Row;
@@ -504,14 +504,14 @@ fn opt_tagged_u64(value: &Option<Tagged<u64>>) -> Option<Tagged<f64>> {
         .map(|tagged| Tagged::new(tagged.value as f64, tagged.method))
 }
 
-struct MetricEntry {
-    key: &'static str,
-    label: &'static str,
-    unit: &'static str,
-    value: Option<Tagged<f64>>,
+pub(crate) struct MetricEntry {
+    pub(crate) key: &'static str,
+    pub(crate) label: &'static str,
+    pub(crate) unit: &'static str,
+    pub(crate) value: Option<Tagged<f64>>,
 }
 
-fn metric_entries(metrics: &RunMetrics) -> Vec<MetricEntry> {
+pub(crate) fn metric_entries(metrics: &RunMetrics) -> Vec<MetricEntry> {
     vec![
         MetricEntry {
             key: "average_fps",
@@ -1189,4 +1189,137 @@ pub async fn get_run_series(
     let frames =
         decode_series(&blob).map_err(|error| ApiError::internal("decode run series", error))?;
     Ok(Json(build_series_payload(id, &parser, &frames, points)))
+}
+
+// ---------------------------------------------------------------------------
+// Rankings, search, exports and backups (Phase 4)
+// ---------------------------------------------------------------------------
+
+pub async fn get_rankings(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    Ok(Json(crate::ranking::ranking_json(&state.pool).await?))
+}
+
+pub async fn get_search(
+    State(state): State<AppState>,
+    request: Request,
+) -> Result<Json<Value>, ApiError> {
+    let query = query_from(&request)?;
+    let q = query_first(&query, "q").unwrap_or_default();
+    Ok(Json(crate::search::search_json(&state.pool, &q).await?))
+}
+
+fn csv_response(bytes: Vec<u8>, filename: &str) -> Response {
+    let length = bytes.len();
+    let mut response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "text/csv; charset=utf-8")
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{filename}\""),
+        )
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .body(Body::from(bytes))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+    if let Ok(value) = HeaderValue::from_str(&length.to_string()) {
+        response.headers_mut().insert(header::CONTENT_LENGTH, value);
+    }
+    response
+}
+
+fn json_download_response(value: &Value, filename: &str) -> Result<Response, ApiError> {
+    let bytes = serde_json::to_vec_pretty(value)
+        .map_err(|error| ApiError::internal("serialize export", error))?;
+    let length = bytes.len();
+    let mut response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{filename}\""),
+        )
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .body(Body::from(bytes))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+    if let Ok(value) = HeaderValue::from_str(&length.to_string()) {
+        response.headers_mut().insert(header::CONTENT_LENGTH, value);
+    }
+    Ok(response)
+}
+
+pub async fn get_export_builds_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let bytes = crate::export::builds_csv(&state.pool).await?;
+    Ok(csv_response(bytes, "portwatch-builds.csv"))
+}
+
+pub async fn get_export_runs_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let bytes = crate::export::runs_csv(&state.pool).await?;
+    Ok(csv_response(bytes, "portwatch-runs.csv"))
+}
+
+pub async fn get_export_runs_json(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let value = crate::export::runs_json(&state.pool).await?;
+    json_download_response(&value, "portwatch-runs.json")
+}
+
+pub async fn get_export_run_json(
+    State(state): State<AppState>,
+    Path(file): Path<String>,
+) -> Result<Response, ApiError> {
+    let Some(id_text) = file.strip_suffix(".json") else {
+        return Err(ApiError::not_found("run", file));
+    };
+    let id = parse_positive_id(id_text, "/id")?;
+    let value = crate::export::run_json(&state.pool, id).await?;
+    json_download_response(&value, &format!("portwatch-run-{id}.json"))
+}
+
+pub async fn get_run_series_csv(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    let id = parse_positive_id(&id, "/id")?;
+    let bytes = crate::export::series_csv(&state.pool, id).await?;
+    Ok(csv_response(
+        bytes,
+        &format!("portwatch-run-{id}-series.csv"),
+    ))
+}
+
+pub async fn get_run_log(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    let id = parse_positive_id(&id, "/id")?;
+    let raw = crate::export::raw_log(&state.pool, id).await?;
+    let length = raw.bytes.len();
+    let mut response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/octet-stream")
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{}\"", raw.filename),
+        )
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .body(Body::from(raw.bytes))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+    if let Ok(value) = HeaderValue::from_str(&length.to_string()) {
+        response.headers_mut().insert(header::CONTENT_LENGTH, value);
+    }
+    Ok(response)
+}
+
+pub async fn post_backup(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let value = crate::backup::create_backup(&state).await?;
+    Ok((StatusCode::CREATED, Json(value)).into_response())
+}
+
+pub async fn get_backups(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    Ok(Json(crate::backup::list_backups(&state).await?))
+}
+
+pub async fn get_backup_download(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<Response, ApiError> {
+    crate::backup::download_backup(&state, &name).await
 }

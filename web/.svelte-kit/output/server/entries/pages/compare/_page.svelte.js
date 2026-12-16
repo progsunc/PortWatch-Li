@@ -1,4 +1,4 @@
-import { c as attr, d as escape_html, i as head, n as derived, o as stringify, r as ensure_array_like } from "../../../chunks/server.js";
+import { f as escape_html, i as head, l as attr, n as derived, o as stringify, r as ensure_array_like } from "../../../chunks/server.js";
 import "../../../chunks/navigation.js";
 import { t as page } from "../../../chunks/state.js";
 import "../../../chunks/ErrorPanel.js";

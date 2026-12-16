@@ -1,50 +1,8 @@
-import { c as attr, d as escape_html, i as head, l as clsx, o as stringify, r as ensure_array_like, t as attr_class, u as run } from "../../../chunks/server.js";
-import { a as formatIssue, c as metadataWarnings, i as formatDateTime, l as slugify, n as LoadingState, o as formatNumber, r as formatBytes, s as metadataFields, t as ErrorPanel } from "../../../chunks/ErrorPanel.js";
+import { d as run, f as escape_html, i as head, l as attr, o as stringify, r as ensure_array_like, t as attr_class, u as clsx } from "../../../chunks/server.js";
+import { n as describeError, t as apiGet } from "../../../chunks/api.js";
+import { c as formatNumber, d as slugify, i as formatBytes, l as metadataFields, n as LoadingState, o as formatDateTime, s as formatIssue, t as ErrorPanel, u as metadataWarnings } from "../../../chunks/ErrorPanel.js";
 import { t as StatusBadge } from "../../../chunks/StatusBadge.js";
 import "../../../chunks/index-server.js";
-// src/lib/api.ts
-var ApiError = class extends Error {
-	status;
-	code;
-	issues;
-	body;
-	constructor(status, code, message, issues = [], body = null) {
-		super(message);
-		this.name = "ApiError";
-		this.status = status;
-		this.code = code;
-		this.issues = issues;
-		this.body = body;
-	}
-};
-async function parseResponse(response) {
-	const text = await response.text();
-	let body = null;
-	if (text.length > 0) try {
-		body = JSON.parse(text);
-	} catch {
-		body = text;
-	}
-	if (!response.ok) {
-		const errorBody = body;
-		const error = errorBody && typeof errorBody === "object" ? errorBody.error : null;
-		const message = error && typeof error.message === "string" ? error.message : `Request failed with status ${response.status}`;
-		throw new ApiError(response.status, error && typeof error.code === "string" ? error.code : "request_failed", message, Array.isArray(error?.issues) ? error.issues : [], body);
-	}
-	return body;
-}
-async function apiGet(path, signal) {
-	return parseResponse(await fetch(path, {
-		method: "GET",
-		headers: { Accept: "application/json" },
-		signal
-	}));
-}
-function describeError(error) {
-	if (error instanceof ApiError) return error.message;
-	if (error instanceof Error) return error.message;
-	return "Unexpected error";
-}
 // src/lib/importForm.ts
 function text(value) {
 	if (value === null || value === void 0) return "";
@@ -116,7 +74,7 @@ function initialImportForm(record) {
 		artifactEvents: "",
 		fidelity: "",
 		reason: "",
-		source: ""
+		source: "web"
 	};
 }
 // src/lib/components/ImportCompletionForm.svelte

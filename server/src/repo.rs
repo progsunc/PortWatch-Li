@@ -8,6 +8,7 @@ use sqlx::{Row, SqlitePool};
 use crate::analysis::StoredAnalysis;
 use crate::comparability::ComparabilityFields;
 use crate::error::ApiError;
+use crate::markdown::render_markdown;
 use crate::scoring::run_verifies_build;
 use crate::util::{confidence_rank, now_ms};
 
@@ -577,12 +578,14 @@ pub async fn notes_for_build(pool: &SqlitePool, build_id: i64) -> Result<Vec<Val
     Ok(rows
         .iter()
         .map(|row| {
+            let body_markdown: String = row.get("body_markdown");
             json!({
                 "id": row.get::<i64, _>("id"),
                 "port_id": row.get::<i64, _>("port_id"),
                 "build_id": row.get::<Option<i64>, _>("build_id"),
                 "title": row.get::<String, _>("title"),
-                "body_markdown": row.get::<String, _>("body_markdown"),
+                "body_markdown": body_markdown,
+                "body_html": render_markdown(&body_markdown),
                 "created_at_ms": row.get::<i64, _>("created_at_ms"),
                 "source": row.get::<String, _>("source"),
             })

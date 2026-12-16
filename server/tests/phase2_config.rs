@@ -20,7 +20,8 @@ fn config_defaults_match_documented_values() {
     assert_eq!(config.poll_seconds, 10);
     assert_eq!(config.max_upload_mb, 256);
     assert_eq!(config.max_upload_bytes(), 256 * 1024 * 1024);
-    assert_eq!(config.web_dir, PathBuf::from("../web/build"));
+    assert_eq!(config.web_dir, None);
+    assert_eq!(config.backup_dir, PathBuf::from("./backups"));
     assert!(!config.allow_non_loopback);
 }
 
@@ -54,6 +55,7 @@ fn invalid_numeric_and_bind_values_are_rejected() {
         ("POLL_SECONDS", "3"),
         ("MAX_UPLOAD_MB", "12"),
         ("WEB_DIR", "../custom-web"),
+        ("BACKUP_DIR", "/tmp/custom-backups"),
     ])
     .unwrap();
     assert_eq!(custom.bind.to_string(), "127.0.0.1:18080");
@@ -61,7 +63,8 @@ fn invalid_numeric_and_bind_values_are_rejected() {
     assert_eq!(custom.watch_dir, Some(PathBuf::from("/tmp/watch-me")));
     assert_eq!(custom.poll_seconds, 3);
     assert_eq!(custom.max_upload_mb, 12);
-    assert_eq!(custom.web_dir, PathBuf::from("../custom-web"));
+    assert_eq!(custom.web_dir, Some(PathBuf::from("../custom-web")));
+    assert_eq!(custom.backup_dir, PathBuf::from("/tmp/custom-backups"));
 }
 
 #[test]
@@ -74,6 +77,7 @@ fn env_example_lists_all_configuration_variables() {
         "POLL_SECONDS=",
         "MAX_UPLOAD_MB=",
         "WEB_DIR=",
+        "BACKUP_DIR=",
         "ALLOW_NON_LOOPBACK=",
     ] {
         assert!(example.contains(key), ".env.example missing {key}");

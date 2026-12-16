@@ -1,4 +1,4 @@
-import { d as escape_html } from "../../chunks/server.js";
+import { f as escape_html } from "../../chunks/server.js";
 import { t as page } from "../../chunks/state.js";
 // src/routes/+error.svelte
 function _error($$renderer, $$props) {

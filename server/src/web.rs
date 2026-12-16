@@ -1,4 +1,8 @@
-//! Static frontend serving and SPA fallback for the built SvelteKit app.
+//! Static frontend serving and SPA fallback.
+//!
+//! By default the release build embeds the contents of `web/build` via
+//! `build.rs` (`EMBEDDED_ASSETS`). Setting `WEB_DIR` explicitly serves the
+//! frontend from disk instead. Unknown `/api/*` paths always return JSON 404.
 
 use std::path::{Component, Path};
 
@@ -13,7 +17,15 @@ use crate::error::ApiError;
 
 const ROOT_FALLBACK_HTML: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>PortWatch</title></head>\
 <body><h1>PortWatch server</h1><p>The web frontend build is not present yet. \
-The Phase 2 API is available under <code>/api/</code>.</p></body></html>";
+The API is available under <code>/api/</code>.</p></body></html>";
+
+struct EmbeddedAsset {
+    path: &'static str,
+    content_type: &'static str,
+    bytes: &'static [u8],
+}
+
+include!(concat!(env!("OUT_DIR"), "/embedded_assets.rs"));
 
 pub async fn serve(State(state): State<AppState>, request: Request) -> Response {
     let raw_path = request.uri().path().to_string();
@@ -24,27 +36,35 @@ pub async fn serve(State(state): State<AppState>, request: Request) -> Response 
     if method != Method::GET && method != Method::HEAD {
         return ApiError::method_not_allowed().into_response();
     }
+    let head_only = method == Method::HEAD;
 
     let decoded = match percent_decode(&raw_path) {
         Some(value) => value,
         None => return simple_not_found(),
     };
 
-    let web_root = match tokio::fs::canonicalize(&state.config.web_dir).await {
+    match &state.config.web_dir {
+        Some(web_dir) => serve_disk(web_dir, &decoded, head_only).await,
+        None => serve_embedded(&decoded, head_only),
+    }
+}
+
+async fn serve_disk(web_dir: &Path, decoded: &str, head_only: bool) -> Response {
+    let web_root = match tokio::fs::canonicalize(web_dir).await {
         Ok(path) => path,
         Err(_) => {
             if decoded == "/" || decoded.is_empty() {
                 return html_response(
                     StatusCode::OK,
                     ROOT_FALLBACK_HTML.as_bytes().to_vec(),
-                    method == Method::HEAD,
+                    head_only,
                 );
             }
             return simple_not_found();
         }
     };
 
-    let segments = match safe_segments(&decoded) {
+    let segments = match safe_segments(decoded) {
         Some(segments) => segments,
         None => return simple_not_found(),
     };
@@ -61,12 +81,7 @@ pub async fn serve(State(state): State<AppState>, request: Request) -> Response 
                     && let Ok(bytes) = tokio::fs::read(&target).await
                 {
                     let content_type = content_type_for(&target);
-                    return file_response(
-                        StatusCode::OK,
-                        content_type,
-                        bytes,
-                        method == Method::HEAD,
-                    );
+                    return file_response(StatusCode::OK, content_type, bytes, head_only);
                 }
             }
             Ok(_) => {
@@ -86,7 +101,7 @@ pub async fn serve(State(state): State<AppState>, request: Request) -> Response 
         }
     }
 
-    serve_index(&web_root, method == Method::HEAD).await
+    serve_index(&web_root, head_only).await
 }
 
 async fn serve_index(web_root: &Path, head_only: bool) -> Response {
@@ -98,6 +113,58 @@ async fn serve_index(web_root: &Path, head_only: bool) -> Response {
             ROOT_FALLBACK_HTML.as_bytes().to_vec(),
             head_only,
         ),
+    }
+}
+
+fn embedded_asset(path: &str) -> Option<&'static EmbeddedAsset> {
+    EMBEDDED_ASSETS.iter().find(|asset| asset.path == path)
+}
+
+fn serve_embedded(decoded: &str, head_only: bool) -> Response {
+    let segments = match safe_segments(decoded) {
+        Some(segments) => segments,
+        None => return simple_not_found(),
+    };
+
+    if !segments.is_empty() {
+        let joined = segments.join("/");
+        if let Some(asset) = embedded_asset(&joined) {
+            return file_response(
+                StatusCode::OK,
+                asset.content_type,
+                asset.bytes.to_vec(),
+                head_only,
+            );
+        }
+        // Missing asset-like paths are 404; extension-less routes fall back
+        // to the embedded SPA index.
+        if segments
+            .last()
+            .map(|segment| segment.contains('.'))
+            .unwrap_or(false)
+        {
+            return simple_not_found();
+        }
+    }
+
+    match embedded_asset("index.html") {
+        Some(index) => file_response(
+            StatusCode::OK,
+            index.content_type,
+            index.bytes.to_vec(),
+            head_only,
+        ),
+        None => {
+            if segments.is_empty() {
+                html_response(
+                    StatusCode::OK,
+                    ROOT_FALLBACK_HTML.as_bytes().to_vec(),
+                    head_only,
+                )
+            } else {
+                simple_not_found()
+            }
+        }
     }
 }
 

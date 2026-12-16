@@ -1712,6 +1712,7 @@ pub async fn create_note_record(
         "build_id": build_id,
         "title": title,
         "body_markdown": body_markdown,
+        "body_html": crate::markdown::render_markdown(&body_markdown),
         "created_at_ms": now,
         "source": source,
     }))

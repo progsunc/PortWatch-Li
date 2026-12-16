@@ -10,10 +10,13 @@
 		{ href: '/builds', label: 'Builds' },
 		{ href: '/compare', label: 'Compare' },
 		{ href: '/imports', label: 'Imports' },
+		{ href: '/export', label: 'Export' },
+		{ href: '/backup', label: 'Backup' },
 		{ href: '/method', label: 'Method' }
 	];
 
 	const pathname = $derived(page.url.pathname);
+	const currentQuery = $derived(page.url.searchParams.get('q') ?? '');
 
 	function active(href: string): boolean {
 		if (href === '/') return pathname === '/';
@@ -29,7 +32,20 @@
 				<a href={item.href} aria-current={active(item.href) ? 'page' : undefined}>{item.label}</a>
 			{/each}
 		</nav>
-		<div class="topbar-meta">local · offline · Phase 3</div>
+		<form class="topbar-search" action="/search" method="get" role="search">
+			<label class="sr-only" for="global-search">Search PortWatch</label>
+			<input
+				id="global-search"
+				type="search"
+				name="q"
+				placeholder="Search notes, games, builds…"
+				value={pathname === '/search' ? currentQuery : ''}
+				minlength="2"
+				maxlength="200"
+			/>
+			<button type="submit">Search</button>
+		</form>
+		<div class="topbar-meta">local · offline · Phase 4</div>
 	</div>
 </header>
 

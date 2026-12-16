@@ -198,6 +198,7 @@ export interface Note {
 	build_id: number | null;
 	title: string;
 	body_markdown: string;
+	body_html: string;
 	created_at_ms: number;
 	source: string;
 }
@@ -528,4 +529,71 @@ export interface MethodDoc {
 	comparability: Record<string, unknown>;
 	verified_build: { definition: string };
 	backup: string;
+}
+
+
+export interface SearchResult {
+	type: 'note' | 'game' | 'port' | 'build' | 'tester_note' | 'run_scene' | string;
+	id: number;
+	title: string;
+	snippet: string;
+	match_field?: string;
+	href: string;
+	context?: Record<string, unknown>;
+	created_at_ms?: number;
+}
+
+export interface SearchResponse {
+	query: string;
+	count: number;
+	results: SearchResult[];
+}
+
+export interface RankingBuild {
+	rank: number;
+	build_id: number;
+	run_id: number;
+	version: string | null;
+	composite_score: number | null;
+	confidence: ConfidenceLevel;
+	verified: boolean;
+	method: string;
+	present_leaves: string[];
+}
+
+export interface RankingGroup {
+	method: string;
+	present_leaves: string[];
+	builds: RankingBuild[];
+}
+
+export interface PortRanking {
+	port: { id: number; slug: string; name: string };
+	game: { id: number; slug: string; title: string };
+	measured_groups: RankingGroup[];
+	reported_only_groups: RankingGroup[];
+	other_groups: RankingGroup[];
+}
+
+export interface RankingsResponse {
+	ports: PortRanking[];
+}
+
+export interface BackupEntry {
+	name: string;
+	size: number;
+	created: string;
+	created_at_ms: number;
+}
+
+export interface BackupsResponse {
+	backups: BackupEntry[];
+}
+
+export interface BackupCreateResponse {
+	name: string;
+	size: number;
+	integrity: string;
+	created_at_ms: number;
+	created: string;
 }

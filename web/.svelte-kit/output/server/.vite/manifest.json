@@ -26,6 +26,14 @@
       "_server.js"
     ]
   },
+  "_NoteForm.js": {
+    "file": "chunks/NoteForm.js",
+    "name": "NoteForm",
+    "imports": [
+      "_server.js",
+      "_ErrorPanel.js"
+    ]
+  },
   "_ScoreBreakdown.js": {
     "file": "chunks/ScoreBreakdown.js",
     "name": "ScoreBreakdown",
@@ -47,8 +55,13 @@
     "file": "chunks/VerifiedBadge.js",
     "name": "VerifiedBadge",
     "imports": [
-      "_server.js"
+      "_server.js",
+      "_ErrorPanel.js"
     ]
+  },
+  "_api.js": {
+    "file": "chunks/api.js",
+    "name": "api"
   },
   "_functions.js": {
     "file": "chunks/functions.js",
@@ -151,7 +164,7 @@
       "_state.js"
     ],
     "css": [
-      "_app/immutable/assets/_layout.CVgASle8.css"
+      "_app/immutable/assets/_layout.G_F4g-78.css"
     ]
   },
   "src/routes/+layout.ts": {
@@ -170,6 +183,16 @@
       "_ErrorPanel.js",
       "_StatusBadge.js",
       "_VerifiedBadge.js"
+    ]
+  },
+  "src/routes/backup/+page.svelte": {
+    "file": "entries/pages/backup/_page.svelte.js",
+    "name": "entries/pages/backup/_page.svelte",
+    "src": "src/routes/backup/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_server.js",
+      "_ErrorPanel.js"
     ]
   },
   "src/routes/builds/+page.svelte": {
@@ -193,7 +216,8 @@
       "_state.js",
       "_ErrorPanel.js",
       "_VerifiedBadge.js",
-      "_ScoreBreakdown.js"
+      "_ScoreBreakdown.js",
+      "_NoteForm.js"
     ]
   },
   "src/routes/compare/+page.svelte": {
@@ -209,6 +233,15 @@
       "_VerifiedBadge.js",
       "_EvidenceTag.js",
       "_FrametimeChart.js"
+    ]
+  },
+  "src/routes/export/+page.svelte": {
+    "file": "entries/pages/export/_page.svelte.js",
+    "name": "entries/pages/export/_page.svelte",
+    "src": "src/routes/export/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_server.js"
     ]
   },
   "src/routes/games/+page.svelte": {
@@ -228,6 +261,7 @@
     "isEntry": true,
     "imports": [
       "_server.js",
+      "_api.js",
       "_ErrorPanel.js",
       "_StatusBadge.js",
       "_index-server.js"
@@ -251,8 +285,10 @@
     "imports": [
       "_server.js",
       "_state.js",
+      "_api.js",
       "_ErrorPanel.js",
-      "_VerifiedBadge.js"
+      "_VerifiedBadge.js",
+      "_NoteForm.js"
     ]
   },
   "src/routes/runs/[id]/+page.svelte": {
@@ -267,6 +303,17 @@
       "_VerifiedBadge.js",
       "_FrametimeChart.js",
       "_ScoreBreakdown.js"
+    ]
+  },
+  "src/routes/search/+page.svelte": {
+    "file": "entries/pages/search/_page.svelte.js",
+    "name": "entries/pages/search/_page.svelte",
+    "src": "src/routes/search/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_server.js",
+      "_state.js",
+      "_ErrorPanel.js"
     ]
   }
 }

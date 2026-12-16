@@ -6,7 +6,9 @@
 		GameSummary,
 		ImportRecord,
 		ImportsResponse,
-		Overview
+		Overview,
+		PortRanking,
+		RankingsResponse
 	} from '#lib/types';
 	import {
 		confidenceLabel,
@@ -26,6 +28,7 @@
 		games: GameSummary[];
 		builds: BuildSummary[];
 		details: BuildDetail[];
+		rankings: PortRanking[];
 		lastImport: ImportRecord | null;
 	}
 
@@ -51,12 +54,14 @@
 		let cancelled = false;
 		void (async () => {
 			try {
-				const [overview, gamesResponse, buildsResponse, importsResponse] = await Promise.all([
-					apiGet<Overview>('/api/overview'),
-					apiGet<{ games: GameSummary[] }>('/api/games'),
-					apiGet<{ builds: BuildSummary[] }>('/api/builds'),
-					apiGet<ImportsResponse>('/api/imports')
-				]);
+				const [overview, gamesResponse, buildsResponse, importsResponse, rankingsResponse] =
+					await Promise.all([
+						apiGet<Overview>('/api/overview'),
+						apiGet<{ games: GameSummary[] }>('/api/games'),
+						apiGet<{ builds: BuildSummary[] }>('/api/builds'),
+						apiGet<ImportsResponse>('/api/imports'),
+						apiGet<RankingsResponse>('/api/rankings')
+					]);
 				const details = await Promise.all(
 					buildsResponse.builds.map((build) => apiGet<BuildDetail>(`/api/builds/${build.id}`))
 				);
@@ -66,6 +71,7 @@
 					games: gamesResponse.games,
 					builds: buildsResponse.builds,
 					details,
+					rankings: rankingsResponse.ports,
 					lastImport: importsResponse.log[0] ?? null
 				};
 			} catch (caught) {
@@ -80,54 +86,30 @@
 	});
 
 	const ranked = $derived.by(() => {
-		if (!payload) return { byGame: [] as { game: GameSummary; ports: RankedPort[] }[], bestVerified: null as { detail: BuildDetail; runId: number; score: number } | null };
+		if (!payload) {
+			return {
+				byGame: [] as { game: GameSummary; ports: PortRanking[] }[],
+				bestVerified: null as { detail: BuildDetail; runId: number; score: number } | null
+			};
+		}
 
-		const portMap = new Map<number, RankedPort>();
-		for (const detail of payload.details) {
-			const representative = detail.runs.find((run) => run.id === detail.representative_run_id);
-			const score = representative?.composite_score ?? null;
-			let entry = portMap.get(detail.port.id);
-			if (!entry) {
-				entry = {
-					id: detail.port.id,
-					slug: detail.port.slug,
-					name: detail.port.name,
-					gameId: detail.game.id,
-					gameTitle: detail.game.title,
-					buildCount: 0,
-					verifiedBuilds: 0,
-					bestScore: null,
-					bestRunId: null,
-					bestBuildId: null,
-					bestVersion: detail.latest_revision?.version ?? null
-				};
-				portMap.set(detail.port.id, entry);
-			}
-			entry.buildCount += 1;
-			if (detail.verified) entry.verifiedBuilds += 1;
-			if (score !== null && (entry.bestScore === null || score > entry.bestScore)) {
-				entry.bestScore = score;
-				entry.bestRunId = representative?.id ?? null;
-				entry.bestBuildId = detail.id;
-				entry.bestVersion = detail.latest_revision?.version ?? null;
+		const data = payload;
+		const measuredBuildIds = new Set<number>();
+		for (const port of data.rankings) {
+			for (const group of port.measured_groups) {
+				for (const build of group.builds) measuredBuildIds.add(build.build_id);
 			}
 		}
 
-		const byGame = payload.games.map((game) => {
-			const ports = [...portMap.values()]
-				.filter((port) => port.gameId === game.id)
-				.sort((left, right) => {
-					if (left.bestScore === null && right.bestScore === null) return left.name.localeCompare(right.name);
-					if (left.bestScore === null) return 1;
-					if (right.bestScore === null) return -1;
-					if (right.bestScore !== left.bestScore) return right.bestScore - left.bestScore;
-					return left.name.localeCompare(right.name);
-				});
+		const byGame = data.games.map((game) => {
+			const ports = data.rankings
+				.filter((entry) => entry.game.id === game.id)
+				.sort((left, right) => left.port.name.localeCompare(right.port.name));
 			return { game, ports };
 		});
 
-		const verified = payload.details
-			.filter((detail) => detail.verified)
+		const verified = data.details
+			.filter((detail) => detail.verified && measuredBuildIds.has(detail.id))
 			.map((detail) => {
 				const representative = detail.runs.find((run) => run.id === detail.representative_run_id);
 				return {
@@ -197,60 +179,97 @@
 			<div class="stack">
 				<section class="card">
 					<div class="card-header">
-						<h2 class="section-title">Ranked ports per game</h2>
-						<span class="tiny muted">ranked by best API composite score across build runs</span>
+						<h2 class="section-title">Build rankings by port</h2>
+						<span class="tiny muted">same method · identical present leaf set · BuildWatch-reported only kept separate</span>
 					</div>
-					<div class="card-body stack-sm">
+					<div class="card-body stack">
 						{#if ranked.byGame.length === 0}
 							<div class="empty">No games have been recorded yet.</div>
 						{:else}
 							{#each ranked.byGame as entry (entry.game.id)}
 								<div class="stack-sm">
-									<div class="row-between">
-										<div>
-											<span style="font-weight:600">{entry.game.title}</span>
-											<span class="tiny faint"> · {entry.game.slug} · ports reported by API: {formatNumber(entry.game.port_count, 0)}</span>
-										</div>
+									<div>
+										<span style="font-weight:600">{entry.game.title}</span>
+										<span class="tiny faint"> · {entry.game.slug} · ports reported by API: {formatNumber(entry.game.port_count, 0)}</span>
 									</div>
 									{#if entry.ports.length === 0}
 										<div class="small muted">No ports with builds yet for this game.</div>
 									{:else}
-										<div class="table-wrap">
-											<table class="data-table">
-												<thead>
-													<tr>
-														<th>#</th>
-														<th>Port</th>
-														<th class="numeric">Best score</th>
-														<th class="numeric">Builds</th>
-														<th>Best build / run</th>
-														<th class="numeric">Verified builds</th>
-													</tr>
-												</thead>
-												<tbody>
-													{#each entry.ports as port, index (port.id)}
-														<tr>
-															<td class="numeric">{index + 1}</td>
-															<td><a href="/ports/{port.id}">{port.name}</a><div class="tiny faint">{port.slug}</div></td>
-															<td class="numeric">{formatNumber(port.bestScore, 2)}</td>
-															<td class="numeric">{formatNumber(port.buildCount, 0)}</td>
-															<td>
-																{#if port.bestBuildId}
-																	<a href="/builds/{port.bestBuildId}">build #{port.bestBuildId}</a>
-																	{#if port.bestVersion}<span class="tiny muted"> {port.bestVersion}</span>{/if}
-																	{#if port.bestRunId}
-																		<div class="tiny"><a href="/runs/{port.bestRunId}">run #{port.bestRunId}</a></div>
-																	{/if}
-																{:else}
-																	<span class="faint">—</span>
-																{/if}
-															</td>
-															<td class="numeric">{formatNumber(port.verifiedBuilds, 0)}</td>
-														</tr>
+										{#each entry.ports as portEntry (portEntry.port.id)}
+											<div class="banner stack-sm">
+												<div class="row-between">
+													<a href="/ports/{portEntry.port.id}"><strong>{portEntry.port.name}</strong></a>
+													<span class="tiny faint">{portEntry.port.slug}</span>
+												</div>
+												{#if portEntry.measured_groups.length === 0}
+													<div class="small muted">No measured builds available to rank.</div>
+												{:else}
+													{#each portEntry.measured_groups as group, groupIndex (group.method + ':' + group.present_leaves.join(',') + ':' + groupIndex)}
+														<div class="small muted">
+															Measured group {groupIndex + 1} · method {group.method} · leaves: {group.present_leaves.join(', ') || 'none'}
+														</div>
+														<div class="table-wrap">
+															<table class="data-table">
+																<thead>
+																	<tr>
+																		<th class="numeric">Rank</th>
+																		<th>Build</th>
+																		<th class="numeric">Composite</th>
+																		<th>Confidence</th>
+																		<th>Verified</th>
+																		<th>Run</th>
+																	</tr>
+																</thead>
+																<tbody>
+																	{#each group.builds as build (build.build_id)}
+																		<tr>
+																			<td class="numeric">{build.rank}</td>
+																			<td><a href="/builds/{build.build_id}">build #{build.build_id}</a> <span class="small muted">{build.version ?? ''}</span></td>
+																			<td class="numeric">{formatNumber(build.composite_score, 2)}</td>
+																			<td><ConfidenceBadge level={build.confidence} /></td>
+																			<td><VerifiedBadge verified={build.verified} /></td>
+																			<td><a href="/runs/{build.run_id}">run #{build.run_id}</a></td>
+																		</tr>
+																	{/each}
+																</tbody>
+															</table>
+														</div>
 													{/each}
-												</tbody>
-											</table>
-										</div>
+												{/if}
+												{#if portEntry.reported_only_groups.length > 0}
+													<div class="small">
+														<span class="tag tag-faint">BuildWatch-reported only</span>
+														<span class="muted"> shown separately; never ranked above measured builds</span>
+													</div>
+													<div class="table-wrap">
+														<table class="data-table">
+															<thead>
+																<tr>
+																	<th class="numeric">Group rank</th>
+																	<th>Build</th>
+																	<th class="numeric">Reported composite</th>
+																	<th>Confidence</th>
+																	<th>Run</th>
+																</tr>
+															</thead>
+															<tbody>
+																{#each portEntry.reported_only_groups as group, groupIndex (group.method + ':' + group.present_leaves.join(',') + ':r' + groupIndex)}
+																	{#each group.builds as build (build.build_id)}
+																		<tr>
+																			<td class="numeric">{build.rank}</td>
+																			<td><a href="/builds/{build.build_id}">build #{build.build_id}</a> <span class="small muted">{build.version ?? ''}</span></td>
+																			<td class="numeric">{formatNumber(build.composite_score, 2)}</td>
+																			<td><ConfidenceBadge level={build.confidence} /></td>
+																			<td><a href="/runs/{build.run_id}">run #{build.run_id}</a></td>
+																		</tr>
+																	{/each}
+																{/each}
+															</tbody>
+														</table>
+													</div>
+												{/if}
+											</div>
+										{/each}
 									{/if}
 								</div>
 							{/each}

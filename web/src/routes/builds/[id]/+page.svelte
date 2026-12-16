@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { apiGet, describeError } from '#lib/api';
-	import type { BuildDetail, RunDetail } from '#lib/types';
+	import type { BuildDetail, Note, RunDetail } from '#lib/types';
 	import {
 		confidenceLabel,
 		formatCompareIds,
@@ -14,6 +14,8 @@
 	import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
 	import ConfidenceBadge from '#lib/components/ConfidenceBadge.svelte';
 	import ScoreBreakdown from '#lib/components/ScoreBreakdown.svelte';
+	import NoteList from '#lib/components/NoteList.svelte';
+	import NoteForm from '#lib/components/NoteForm.svelte';
 
 	interface BuildPageData {
 		build: BuildDetail;
@@ -61,6 +63,26 @@
 			cancelled = true;
 		};
 	});
+
+	async function reloadBuild() {
+		if (!data) return;
+		const buildId = data.build.id;
+		const build = await apiGet<BuildDetail>(`/api/builds/${buildId}`);
+		let representative: RunDetail | null = null;
+		if (build.representative_run_id !== null) {
+			representative = await apiGet<RunDetail>(`/api/runs/${build.representative_run_id}`);
+		}
+		data = {
+			build,
+			representative,
+			representativeSummary:
+				build.runs.find((run) => run.id === build.representative_run_id) ?? null
+		};
+	}
+
+	async function handleNoteCreated(_note: Note) {
+		await reloadBuild();
+	}
 
 	const verifiedReason = $derived.by(() => {
 		if (!data || data.build.verified) return '';
@@ -305,26 +327,23 @@
 
 		<section class="card">
 			<div class="card-header">
-				<h2 class="section-title">Notes (read-only)</h2>
-				<span class="tag tag-faint">read-only</span>
+				<h2 class="section-title">Notes (append-only)</h2>
+				<span class="tag tag-faint">append-only · no edit/delete</span>
 			</div>
-			<div class="card-body">
-				{#if data.build.notes.length === 0}
-					<div class="empty">No notes recorded for this build.</div>
-				{:else}
-					<div class="stack-sm">
-						{#each data.build.notes as note (note.id)}
-							<article class="banner">
-								<div class="row-between">
-									<strong>{note.title}</strong>
-									<span class="tiny faint">{formatDateTime(note.created_at_ms)}</span>
-								</div>
-								<p class="small break" style="white-space:pre-wrap; margin:0.4rem 0">{note.body_markdown}</p>
-								<div class="tiny muted">source: {note.source}</div>
-							</article>
-						{/each}
-					</div>
-				{/if}
+			<div class="card-body stack">
+				<NoteList notes={data.build.notes} emptyMessage="No notes recorded for this build." />
+				<div class="banner">
+					<div class="banner-title">Add note to build #{data.build.id}</div>
+					<p class="tiny muted" style="margin:0.2rem 0 0.6rem">
+						Notes are append-only. Markdown is rendered server-side with raw HTML escaped, unsafe link schemes dropped,
+						and images reduced to alt text with a safe link.
+					</p>
+					<NoteForm
+						builds={[{ id: data.build.id, label: `build #${data.build.id} · ${data.build.latest_revision?.version ?? 'unversioned'}` }]}
+						initialBuildId={data.build.id}
+						onCreated={handleNoteCreated}
+					/>
+				</div>
 			</div>
 		</section>
 	{/if}

@@ -94,7 +94,7 @@ export function initialImportForm(record: ImportRecord): ImportFormState {
 		artifactEvents: '',
 		fidelity: '',
 		reason: '',
-		source: ''
+		source: 'web'
 	};
 }
 
@@ -229,8 +229,8 @@ export function buildCompletionPayload(form: ImportFormState): CompletionPayload
 		ratings,
 		reason: form.reason.trim()
 	};
-	const source = optionalText(form.source);
-	if (source) payload.source = source;
+	// Always send source explicitly; default the form field to "web".
+	payload.source = optionalText(form.source) ?? 'web';
 
 	return { payload, issues };
 }

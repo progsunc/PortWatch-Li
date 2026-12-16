@@ -151,8 +151,10 @@ test('completion form prefills from parser metadata and server prefill', () => {
 	assert.equal(form.resolutionHeight, '1080');
 	assert.equal(form.targetFps, '60');
 	assert.equal(form.reason, '');
+	assert.equal(form.source, 'web');
 
 	const built = buildCompletionPayload(form);
+	assert.equal(built.payload.source, 'web');
 	assert.deepEqual(built.issues, []);
 	assert.deepEqual(built.payload.game, { slug: 'test-game', title: 'TEST Game' });
 	assert.equal(built.payload.ratings, null);

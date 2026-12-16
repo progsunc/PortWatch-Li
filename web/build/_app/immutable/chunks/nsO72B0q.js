@@ -1,1 +1,0 @@
-import{C as e,P as t,T as n,W as r,X as i,Y as a,t as o,x as s}from"./B8XPn5R6.js";import{o as c}from"./Lq3CiMqK.js";var l=n(`<span class="tag tag-strong" title="Score evidence"> </span>`);function u(n,u){i(u,!0);let d=o(u,`fallback`,3,``);var f=l(),p=t(f,!0);r(e=>s(p,e),[()=>u.evidence?c(u.evidence):d()||`no evidence`]),e(n,f),a()}export{u as t};

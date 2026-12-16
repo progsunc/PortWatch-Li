@@ -27,7 +27,8 @@ async fn setup() -> TestEnv {
         watch_dir: None,
         poll_seconds: 1,
         max_upload_mb: 8,
-        web_dir: dir.path().join("missing-web"),
+        web_dir: Some(dir.path().join("missing-web")),
+        backup_dir: dir.path().join("backups"),
         allow_non_loopback: false,
     };
     let state = AppState::new(pool, config);

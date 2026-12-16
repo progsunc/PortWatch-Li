@@ -1,4 +1,4 @@
-import { d as escape_html, r as ensure_array_like } from "./server.js";
+import { f as escape_html, r as ensure_array_like } from "./server.js";
 // src/lib/format.ts
 function formatNumber(value, maxFractionDigits = 2, minFractionDigits = 0) {
 	if (value === null || value === void 0 || !Number.isFinite(value)) return "—";
@@ -18,6 +18,10 @@ function formatBytes(value) {
 	if (value < 1024) return `${formatNumber(value, 0)} B`;
 	if (value < 1048576) return `${formatNumber(value / 1024, 1)} KiB`;
 	return `${formatNumber(value / 1048576, 1)} MiB`;
+}
+function confidenceLabel(level) {
+	if (!level) return "unknown";
+	return level.charAt(0).toUpperCase() + level.slice(1);
 }
 function statusLabel(status) {
 	switch (status) {
@@ -57,6 +61,9 @@ function metadataWarnings(metadata) {
 function slugify(text) {
 	return text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 }
+function formatCompareIds(refs) {
+	return refs.map((ref) => `${ref.kind}:${String(ref.id).trim()}`).filter((item) => !item.endsWith(":")).join(",");
+}
 // src/lib/components/LoadingState.svelte
 function LoadingState($$renderer, $$props) {
 	let { label = "Loading…" } = $$props;
@@ -82,6 +89,6 @@ function ErrorPanel($$renderer, $$props) {
 		$$renderer.push(`<!--]--></div>`);
 	});
 }
-export { formatIssue as a, metadataWarnings as c, formatDateTime as i, slugify as l, LoadingState as n, formatNumber as o, formatBytes as r, metadataFields as s, ErrorPanel as t, statusLabel as u };
+export { formatCompareIds as a, formatNumber as c, slugify as d, statusLabel as f, formatBytes as i, metadataFields as l, LoadingState as n, formatDateTime as o, confidenceLabel as r, formatIssue as s, ErrorPanel as t, metadataWarnings as u };
 
 //# sourceMappingURL=ErrorPanel.js.map

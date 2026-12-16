@@ -11,7 +11,10 @@ pub struct Config {
     pub watch_dir: Option<PathBuf>,
     pub poll_seconds: u64,
     pub max_upload_mb: u64,
-    pub web_dir: PathBuf,
+    /// `None` means use the frontend assets embedded in the binary; `Some`
+    /// (explicit `WEB_DIR`) serves the built frontend from disk instead.
+    pub web_dir: Option<PathBuf>,
+    pub backup_dir: PathBuf,
     pub allow_non_loopback: bool,
 }
 
@@ -57,8 +60,9 @@ impl Config {
             "MAX_UPLOAD_MB",
             non_empty(get("MAX_UPLOAD_MB")).unwrap_or_else(|| "256".to_string()),
         )?;
-        let web_dir =
-            PathBuf::from(non_empty(get("WEB_DIR")).unwrap_or_else(|| "../web/build".to_string()));
+        let web_dir = non_empty(get("WEB_DIR")).map(PathBuf::from);
+        let backup_dir =
+            PathBuf::from(non_empty(get("BACKUP_DIR")).unwrap_or_else(|| "./backups".to_string()));
 
         Ok(Self {
             bind,
@@ -67,6 +71,7 @@ impl Config {
             poll_seconds,
             max_upload_mb,
             web_dir,
+            backup_dir,
             allow_non_loopback,
         })
     }

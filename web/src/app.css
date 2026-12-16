@@ -1045,3 +1045,87 @@ h2.section-title {
 		scroll-behavior: auto !important;
 	}
 }
+
+.topbar-search {
+	display: flex;
+	gap: 0.35rem;
+	align-items: center;
+	flex: 1 1 16rem;
+	max-width: 26rem;
+}
+
+.topbar-search input[type='search'] {
+	padding: 0.3rem 0.5rem;
+	font-size: 0.8rem;
+}
+
+.topbar-search button {
+	padding: 0.3rem 0.55rem;
+	font-size: 0.78rem;
+}
+
+.note-card {
+	min-width: 0;
+}
+
+.note-body {
+	margin: 0.4rem 0;
+	font-size: 0.85rem;
+	overflow-wrap: anywhere;
+}
+
+.note-body > :first-child {
+	margin-top: 0;
+}
+
+.note-body > :last-child {
+	margin-bottom: 0;
+}
+
+.note-body p,
+.note-body ul,
+.note-body ol,
+.note-body blockquote,
+.note-body pre {
+	margin: 0.45rem 0;
+}
+
+.note-body h1,
+.note-body h2,
+.note-body h3,
+.note-body h4,
+.note-body h5,
+.note-body h6 {
+	margin: 0.6rem 0 0.3rem;
+	font-size: 0.95rem;
+}
+
+.note-body blockquote {
+	padding-left: 0.7rem;
+	border-left: 2px solid var(--border-strong);
+	color: var(--muted);
+}
+
+.note-body pre {
+	padding: 0.5rem;
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.note-body code {
+	padding: 0.05rem 0.25rem;
+	background: var(--panel-3);
+	border-radius: 2px;
+}
+
+.note-body pre code {
+	padding: 0;
+	background: transparent;
+}
+
+.note-body img {
+	display: none;
+}
